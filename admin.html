@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Probenmanager – Verwaltung</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+  header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  header img { width: 40px; height: 40px; }
+  header h1 { margin: 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } body { padding: 1rem; } }
+  .drop {
+    border: 2px dashed var(--line); border-radius: var(--radius); padding: 2rem; text-align: center;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop.over, .drop:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .play-item { display: flex; align-items: center; gap: .75rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+  .play-item:last-child { border-bottom: 0; }
+  .play-item .title { font-weight: 600; }
+  .scene-grid { overflow-x: auto; }
+  .scene-grid table { font-size: .9rem; }
+  .scene-grid td.x { text-align: center; color: var(--accent); font-weight: 700; }
+  .scene-grid th.rot { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; vertical-align: bottom; text-align: left; padding: .5em .25em; }
+  .token-box { background: var(--bg); border-radius: var(--radius); padding: 1rem; margin: .75rem 0; }
+  .warnlist { margin: .5em 0; padding-left: 1.2em; color: var(--warn); }
+  dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); max-width: 900px; width: 95vw; padding: 1.25rem; }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="icon.svg" alt="">
+  <h1>Probenmanager · Verwaltung</h1>
+  <span class="spacer"></span>
+  <button id="logoutBtn" class="ghost hidden">Abmelden</button>
+</header>
+
+<!-- Anmeldung -->
+<section id="loginView" class="card" style="max-width:420px">
+  <h2>Anmelden</h2>
+  <p class="muted small">Mit deinem <b>Admin-Link</b> (enthält Server und Admin-Token). Auf einem Rechner, der den Server schon kennt, reicht der Admin-Token. Er ist auch der Schlüssel zur verschlüsselten Liste deiner Stücke.</p>
+  <form id="loginForm">
+    <input type="password" id="pwInput" placeholder="Admin-Link oder Admin-Token" autocomplete="current-password"
+           spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em" required>
+    <label style="font-weight:400;display:flex;gap:.5em;align-items:center">
+      <input type="checkbox" id="rememberInput"> Auf diesem Rechner angemeldet bleiben
+    </label>
+    <div id="loginMsg"></div>
+    <p><button class="primary" type="submit">Anmelden</button></p>
+  </form>
+</section>
+
+<!-- Hauptansicht -->
+<main id="mainView" class="hidden">
+  <div class="grid">
+    <section class="card">
+      <h2>Neues Stück einlesen</h2>
+      <p class="muted small">Excel-Tabelle mit den Spalten <b>Rolle</b>, <b>Schauspieler</b>, <b>Szenen</b> (Szenen mit Komma getrennt, z. B. <code>1, 3, 5</code>).</p>
+      <div id="drop" class="drop">
+        <strong>Excel-Datei hierher ziehen</strong><br>
+        <span class="muted small">oder klicken zum Auswählen (.xlsx oder .csv)</span>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,.csv" class="hidden">
+      <p class="small"><a href="beispiel-stueck.xlsx" download>Beispiel-Tabelle herunterladen</a></p>
+    </section>
+
+    <section class="card">
+      <div class="row"><h2 style="margin:0">Meine Stücke</h2><span class="spacer"></span>
+        <button class="small" id="refreshBtn" title="Neu laden">↻</button></div>
+      <div id="playList"><p class="muted">Lade …</p></div>
+      <details class="small" style="margin-top:1rem">
+        <summary>Sicherung der Tokens</summary>
+        <p class="muted">Die Stück-Tokens liegen mit deinem Admin-Token verschlüsselt auf dem Server, du siehst sie also an jedem Rechner. Ohne Token sind die Daten nicht lesbar – auch nicht für dich. Lege zusätzlich eine Sicherung an einem sicheren Ort ab.</p>
+        <div class="row">
+          <button class="small" id="exportBtn">Sicherung herunterladen</button>
+          <button class="small" id="importBtn">Sicherung einlesen</button>
+          <button class="small" id="addTokenBtn">Token von Hand hinzufügen</button>
+          <input type="file" id="importInput" accept=".json" class="hidden">
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <!-- Vorschau nach dem Einlesen -->
+  <section id="preview" class="card hidden">
+    <div class="row">
+      <h2 style="margin:0" id="previewHeading">Vorschau</h2>
+      <span class="spacer"></span>
+      <button id="cancelPreview" class="ghost">Abbrechen</button>
+    </div>
+    <label for="titleInput">Titel des Stücks</label>
+    <input type="text" id="titleInput" maxlength="120">
+    <div id="previewStats" class="muted small" style="margin-top:.5rem"></div>
+    <ul id="previewWarnings" class="warnlist"></ul>
+    <div class="scene-grid" id="previewGrid"></div>
+    <div id="uploadMsg"></div>
+    <p class="row">
+      <button class="primary" id="uploadBtn">Verschlüsseln und hochladen</button>
+    </p>
+  </section>
+
+  <!-- Ergebnis: Token -->
+  <section id="result" class="card hidden">
+    <h2 id="resultHeading">Stück ist online</h2>
+    <p>Gib diesen Token in der Handy-App ein. <b>Schreib ihn dir auf</b> – er ist gleichzeitig der Schlüssel, ohne ihn sind die Daten nicht lesbar.</p>
+    <div class="token-box">
+      <div class="token" id="resultToken"></div>
+      <div class="row" style="margin-top:.75rem">
+        <button class="small" id="copyToken">Token kopieren</button>
+        <button class="small" id="copyLink">Direktlink kopieren</button>
+        <a class="small" id="openLink" target="_blank" rel="noopener">Handy-App öffnen ↗</a>
+      </div>
+      <p class="muted small" style="margin-bottom:0">Den Direktlink kannst du z. B. per Messenger an dein Team schicken – der Token steht hinter dem <code>#</code> und wird nicht an den Server übertragen.</p>
+    </div>
+    <button id="closeResult">Fertig</button>
+  </section>
+</main>
+
+<dialog id="detailDialog">
+  <div class="row"><h2 id="detailTitle" style="margin:0"></h2><span class="spacer"></span>
+    <button class="ghost" id="detailClose">✕</button></div>
+  <div id="detailBody"></div>
+</dialog>
+
+<input type="file" id="reimportInput" accept=".xlsx,.csv" class="hidden">
+
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/xlsx.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#8a1c2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Proben">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Probenmanager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ============ Stückauswahl ============ -->
+<section id="homeView" class="view">
+  <header class="bar">
+    <img src="icon.svg" alt="" class="logo">
+    <h1>Probenmanager</h1>
+    <span class="spacer"></span>
+    <button class="ghost icon" id="settingsBtn" aria-label="Einstellungen">⚙</button>
+  </header>
+  <div class="content">
+    <div id="playListBox"></div>
+    <div class="card">
+      <h2>Stück hinzufügen</h2>
+      <form id="tokenForm">
+        <input type="text" id="tokenInput" placeholder="Zugangslink oder Token"
+               autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+        <div id="tokenMsg"></div>
+        <p><button class="primary" type="submit" style="width:100%">Laden</button></p>
+      </form>
+      <p class="muted small">Den Zugangslink bekommst du von der Regie. Am einfachsten tippst du ihn direkt an. Danach reicht auf diesem Gerät auch der Token. Er ist gleichzeitig der Schlüssel zu den verschlüsselten Daten.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Stück ============ -->
+<section id="playView" class="view hidden">
+  <header class="bar">
+    <button class="ghost icon" id="backBtn" aria-label="Zurück">‹</button>
+    <h1 id="playTitle" class="ellipsis"></h1>
+    <span class="spacer"></span>
+    <span id="syncDot" class="sync" title="Synchronisiert"></span>
+  </header>
+
+  <!-- Anwesenheit -->
+  <div id="tab-att" class="content tab">
+    <div id="attHint"></div>
+    <div class="row sticky-tools">
+      <span id="attCount" class="pill"></span>
+      <span class="spacer"></span>
+      <button class="small" id="allPresentBtn">Alle da</button>
+      <button class="small" id="newRehearsalBtn">Neue Probe</button>
+    </div>
+    <div id="actorList" class="list"></div>
+  </div>
+
+  <!-- Szenen -->
+  <div id="tab-scenes" class="content tab hidden">
+    <div class="sticky-tools">
+      <div class="row">
+        <select id="sortSelect" aria-label="Sortierung">
+          <option value="smart">Spielbar, dann Note</option>
+          <option value="grade">Note (schlechteste zuerst)</option>
+          <option value="present">Anwesende</option>
+          <option value="count">Wie oft geprobt</option>
+          <option value="scene">Szenenfolge</option>
+        </select>
+      </div>
+      <div class="chips" id="filterChips">
+        <button data-f="all" class="chip">Alle</button>
+        <button data-f="full" class="chip">Spielbar</button>
+        <button data-f="one" class="chip">Fehlt max. 1</button>
+      </div>
+    </div>
+    <div id="sceneList" class="list"></div>
+  </div>
+
+  <!-- Verlauf -->
+  <div id="tab-hist" class="content tab hidden">
+    <div id="histStats" class="card"></div>
+    <div id="histList"></div>
+  </div>
+
+  <nav class="tabs">
+    <button data-tab="att" class="active"><span class="ti">👥</span>Anwesend</button>
+    <button data-tab="scenes"><span class="ti">🎭</span>Szenen</button>
+    <button data-tab="hist"><span class="ti">🕓</span>Verlauf</button>
+  </nav>
+</section>
+
+<!-- ============ Szenen-Detail ============ -->
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-panel">
+    <div class="row">
+      <h2 id="sheetTitle" style="margin:0"></h2>
+      <span class="spacer"></span>
+      <button class="ghost icon" data-close aria-label="Schließen">✕</button>
+    </div>
+    <div class="muted small" id="sheetSub"></div>
+    <h3 style="margin-top:1rem">Note <span class="muted small">(1 schlecht – 10 sehr gut)</span></h3>
+    <div class="grades" id="gradeButtons"></div>
+    <button class="primary" id="rehearsedBtn" style="width:100%;margin-top:1rem">✓ Als geprobt eintragen</button>
+    <h3 style="margin-top:1.25rem">Besetzung</h3>
+    <div id="sheetCast" class="list"></div>
+    <h3 style="margin-top:1.25rem">Proben dieser Szene</h3>
+    <div id="sheetHist"></div>
+  </div>
+</div>
+
+<!-- ============ Einstellungen ============ -->
+<div id="settingsSheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-panel">
+    <div class="row">
+      <h2 style="margin:0">Einstellungen</h2>
+      <span class="spacer"></span>
+      <button class="ghost icon" data-close aria-label="Schließen">✕</button>
+    </div>
+    <label for="deviceName">Dein Name</label>
+    <input type="text" id="deviceName" maxlength="40" placeholder="z. B. Regie, Anna …">
+    <p class="muted small">Wird im Verlauf angezeigt, damit man sieht, wer etwas eingetragen hat.</p>
+    <p class="muted small" id="versionInfo"></p>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

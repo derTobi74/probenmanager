@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#8a1c2b"/>
+  <!-- Bühnenvorhang -->
+  <path d="M64 88h384v40H64z" fill="#5e0f1b"/>
+  <path d="M64 128c40 60 60 170 40 296H64z" fill="#b8344a"/>
+  <path d="M448 128c-40 60-60 170-40 296h40z" fill="#b8344a"/>
+  <!-- Masken -->
+  <g transform="translate(256 270)">
+    <path d="M-110-70c40-14 80-14 120 0v60c0 50-28 86-60 86s-60-36-60-86z" fill="#fff"/>
+    <circle cx="-72" cy="-28" r="11" fill="#8a1c2b"/>
+    <circle cx="-28" cy="-28" r="11" fill="#8a1c2b"/>
+    <path d="M-80 20q30 26 60 0" stroke="#8a1c2b" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M-10-40c40-14 80-14 120 0v60c0 50-28 86-60 86s-60-36-60-86z" fill="#f3d9a4"/>
+    <circle cx="28" cy="0" r="11" fill="#8a1c2b"/>
+    <circle cx="72" cy="0" r="11" fill="#8a1c2b"/>
+    <path d="M20 62q30-26 60 0" stroke="#8a1c2b" stroke-width="10" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>
