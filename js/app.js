@@ -501,6 +501,35 @@ function renderSettingsPlays() {
 }
 
 // ============================================================
+//  Als App installieren
+// ============================================================
+let installPrompt = null;
+function setupInstall() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || store.pref.installHidden) return; // läuft schon als App oder ausgeblendet
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const show = id => { $('#installCard').classList.remove('hidden'); ['installAndroid', 'installIos', 'installOther'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); };
+  if (ios) show('installIos');
+  else if (/Android/.test(ua)) show('installOther'); // bis der Browser den Knopf erlaubt
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    installPrompt = e;
+    show('installAndroid');
+  });
+  window.addEventListener('appinstalled', () => $('#installCard').classList.add('hidden'));
+  $('#installAppBtn').onclick = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const r = await installPrompt.userChoice;
+    installPrompt = null;
+    if (r.outcome === 'accepted') $('#installCard').classList.add('hidden');
+    else show('installOther');
+  };
+  $('#installHide').onclick = () => { store.setPref('installHidden', true); $('#installCard').classList.add('hidden'); };
+}
+
+// ============================================================
 //  Start
 // ============================================================
 (async function init() {
@@ -511,6 +540,7 @@ function renderSettingsPlays() {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => { });
   }
+  setupInstall();
 
   // Zugangslink: index.html#p=CODE (Server + Token), alt: #t=TOKEN
   const acc = location.hash.length > 1 ? PM.parseAccess(location.hash) : null;

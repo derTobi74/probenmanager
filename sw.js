@@ -1,6 +1,6 @@
 // Probenmanager – Service Worker: App offline verfügbar machen.
 // Die Daten selbst laufen über api.php (POST) und werden nie hier zwischengespeichert.
-const CACHE = 'probenmanager-v5';
+const CACHE = 'probenmanager-v6';
 const SHELL = [
   './', './index.html', './css/style.css', './css/app.css',
   './js/config.js', './js/common.js', './js/app.js', './manifest.webmanifest',
