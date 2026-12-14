@@ -47,10 +47,14 @@
 <!-- Anmeldung -->
 <section id="loginView" class="card" style="max-width:420px">
   <h2>Anmelden</h2>
-  <p class="muted small">Mit deinem <b>Admin-Link</b> (enthält Server und Admin-Token). Auf einem Rechner, der den Server schon kennt, reicht der Admin-Token. Er ist auch der Schlüssel zur verschlüsselten Liste deiner Stücke.</p>
+  <p class="muted small">Mit deinem <b>verschlüsselten Admin-Link</b> und seinem Passwort. Auf einem Rechner, der den Server schon kennt, reicht der Admin-Token. Er ist auch der Schlüssel zur verschlüsselten Liste deiner Stücke.</p>
   <form id="loginForm">
     <input type="password" id="pwInput" placeholder="Admin-Link oder Admin-Token" autocomplete="current-password"
            spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em" required>
+    <div id="linkPassBox" class="hidden">
+      <p class="small" style="margin:.6rem 0 .3rem">Verschlüsselter Admin-Link erkannt. <b>Passwort des Links:</b></p>
+      <input type="password" id="linkPassInput" autocomplete="off" placeholder="Passwort des Admin-Links">
+    </div>
     <label style="font-weight:400;display:flex;gap:.5em;align-items:center">
       <input type="checkbox" id="rememberInput"> Auf diesem Rechner angemeldet bleiben
     </label>
@@ -77,6 +81,18 @@
       <div class="row"><h2 style="margin:0">Meine Stücke</h2><span class="spacer"></span>
         <button class="small" id="refreshBtn" title="Neu laden">↻</button></div>
       <div id="playList"><p class="muted">Lade …</p></div>
+      <details class="small" style="margin-top:1rem">
+        <summary>Verschlüsselter Admin-Link</summary>
+        <p class="muted">Ein Link für die Anmeldung an einem anderen Rechner. Server-Adresse und Admin-Token sind darin mit einem Passwort verschlüsselt: Wer den Link ohne Passwort sieht, erfährt nichts. Das Passwort wird nirgends gespeichert. Vergisst du es, erstellst du einfach einen neuen Link.</p>
+        <input type="password" id="encPass1" autocomplete="new-password" placeholder="Passwort (mindestens 10 Zeichen)">
+        <input type="password" id="encPass2" autocomplete="new-password" placeholder="Passwort wiederholen" style="margin-top:.4rem">
+        <div id="encMsg"></div>
+        <div class="row" style="margin-top:.4rem"><button class="small" id="encBtn">Verschlüsselten Admin-Link erstellen</button></div>
+        <div id="encResult" class="hidden" style="margin-top:.6rem">
+          <textarea id="encLink" readonly rows="3" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:.8rem"></textarea>
+          <div class="row"><button class="small" id="encCopy">Link kopieren</button></div>
+        </div>
+      </details>
       <details class="small" style="margin-top:1rem">
         <summary>Sicherung der Tokens</summary>
         <p class="muted">Die Stück-Tokens liegen mit deinem Admin-Token verschlüsselt auf dem Server, du siehst sie also an jedem Rechner. Ohne Token sind die Daten nicht lesbar – auch nicht für dich. Lege zusätzlich eine Sicherung an einem sicheren Ort ab.</p>

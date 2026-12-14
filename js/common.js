@@ -131,6 +131,53 @@ const PM = (() => {
     const raw = t ? t[1] : input;
     return isValidToken(raw) ? { token: normalizeToken(raw), server: null } : null;
   }
+  // ---------- Verschlüsselter Admin-Link (#e=…) ----------
+  // Server-Adresse und Admin-Token werden mit einem Passwort verschlüsselt
+  // (PBKDF2-SHA-256 mit 600 000 Durchläufen → AES-256-GCM). Ohne Passwort
+  // verrät der Link nichts – weder Server noch Token.
+  const PBKDF2_ITER = 600000;
+  async function passKey(password, salt) {
+    if (!crypto.subtle) throw new Error('Verschlüsselung nicht verfügbar – die Seite muss über https:// aufgerufen werden.');
+    const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ITER },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  function bytesToB64url(bytes) {
+    let s = '';
+    for (const b of bytes) s += String.fromCharCode(b);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64urlToBytes(str) {
+    const s = atob(str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4));
+    return Uint8Array.from(s, c => c.charCodeAt(0));
+  }
+  async function encryptAccess(token, u, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await passKey(password, salt);
+    const pt = enc.encode(JSON.stringify({ u: absServer(u), t: normalizeToken(token) }));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, pt));
+    const out = new Uint8Array(1 + 16 + 12 + ct.length);
+    out[0] = 1; out.set(salt, 1); out.set(iv, 17); out.set(ct, 29);
+    return bytesToB64url(out);
+  }
+  async function decryptAccess(code, password) {
+    let bytes;
+    try { bytes = b64urlToBytes(code); } catch { throw new Error('Der Link ist beschädigt.'); }
+    if (bytes[0] !== 1 || bytes.length < 46) throw new Error('Der Link ist beschädigt.');
+    const key = await passKey(password, bytes.subarray(1, 17));
+    let o;
+    try {
+      o = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(17, 29) }, key, bytes.subarray(29))));
+    } catch { throw new Error('Falsches Passwort für den Admin-Link.'); }
+    return { token: normalizeToken(o.t), server: o.u };
+  }
+  // Gibt den verschlüsselten Teil zurück, wenn die Eingabe ein #e=-Link ist
+  function encryptedCode(input) {
+    const m = /[#&?]e=([A-Za-z0-9_-]+)/.exec(String(input || ''));
+    return m ? m[1] : null;
+  }
+
   function setServer(u) { server = u || DEFAULT_SERVER; }
   function getServer() { return server; }
 
@@ -215,6 +262,7 @@ const PM = (() => {
     newToken, normalizeToken, isValidToken, formatToken,
     deriveKeys, deriveAdminKeys, encryptJSON, decryptJSON, api,
     encodeAccess, parseAccess, setServer, getServer, absServer,
+    encryptAccess, decryptAccess, encryptedCode,
     sceneSort, emptyState, applyEvent, activeHistory,
     esc, randId, fmtDate,
   };

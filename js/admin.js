@@ -81,7 +81,7 @@ function appLink(token) {
 
 // ---------- Anmeldung ----------
 async function login(input, remember) {
-  const acc = PM.parseAccess(input);
+  const acc = typeof input === 'string' ? PM.parseAccess(input) : input;
   if (!acc) throw new Error('Bitte den Admin-Link einfügen oder den Admin-Token (24 Zeichen) eingeben.');
   PM.setServer(acc.server || localStorage.getItem(SERVER_KEY));
   const keys = await PM.deriveAdminKeys(acc.token);
@@ -96,12 +96,53 @@ async function login(input, remember) {
   $('#logoutBtn').classList.remove('hidden');
   renderList();
 }
+// Verschlüsselter Admin-Link (#e=…), der noch auf das Passwort wartet
+let pendingEnc = null;
+function askLinkPassword(code) {
+  pendingEnc = code;
+  $('#pwInput').value = '';
+  $('#pwInput').required = false;
+  $('#pwInput').closest('form').querySelector('#pwInput').classList.add('hidden');
+  $('#linkPassBox').classList.remove('hidden');
+  $('#linkPassInput').focus();
+}
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   showMsg($('#loginMsg'), '');
-  try { await login($('#pwInput').value, $('#rememberInput').checked); }
-  catch (err) { showMsg($('#loginMsg'), err.message); }
+  const btn = e.submitter || $('#loginForm button');
+  btn.disabled = true;
+  try {
+    const code = pendingEnc || PM.encryptedCode($('#pwInput').value);
+    if (code && !pendingEnc) { askLinkPassword(code); return; }
+    if (code) {
+      if (!$('#linkPassInput').value) throw new Error('Bitte das Passwort des Admin-Links eingeben.');
+      showMsg($('#loginMsg'), 'Entschlüssele …', 'info');
+      const acc = await PM.decryptAccess(code, $('#linkPassInput').value);
+      await login(acc, $('#rememberInput').checked);
+      return;
+    }
+    await login($('#pwInput').value, $('#rememberInput').checked);
+  } catch (err) { showMsg($('#loginMsg'), err.message); }
+  finally { btn.disabled = false; }
 });
+
+// Verschlüsselten Admin-Link erstellen
+$('#encBtn').addEventListener('click', async () => {
+  const p1 = $('#encPass1').value, p2 = $('#encPass2').value;
+  showMsg($('#encMsg'), '');
+  if (p1.length < 10) { showMsg($('#encMsg'), 'Das Passwort braucht mindestens 10 Zeichen.'); return; }
+  if (p1 !== p2) { showMsg($('#encMsg'), 'Die beiden Passwörter sind nicht gleich.'); return; }
+  $('#encBtn').disabled = true;
+  try {
+    const code = await PM.encryptAccess(admin.token, PM.getServer(), p1);
+    $('#encLink').value = new URL('admin.html#e=' + code, location.href).href;
+    $('#encResult').classList.remove('hidden');
+    $('#encPass1').value = $('#encPass2').value = '';
+    showMsg($('#encMsg'), 'Fertig. Bewahre den Link und das Passwort getrennt auf.', 'info');
+  } catch (err) { showMsg($('#encMsg'), err.message); }
+  finally { $('#encBtn').disabled = false; }
+});
+$('#encCopy').addEventListener('click', () => copy($('#encLink').value));
 $('#logoutBtn').addEventListener('click', () => {
   sessionStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(TOKEN_KEY);
@@ -488,6 +529,12 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 {
   // Admin-Link: admin.html#a=CODE (Server + Admin-Token)
   let saved = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
+  const encCode = PM.encryptedCode(location.hash);
+  if (encCode) {
+    history.replaceState(null, '', location.pathname);
+    // Ist dieser Rechner schon angemeldet, braucht es kein Passwort.
+    if (!saved) { askLinkPassword(encCode); saved = null; }
+  }
   const fromLink = /[#&]a=/.test(location.hash);
   if (fromLink) {
     saved = location.hash;
