@@ -159,8 +159,11 @@ const PM = (() => {
     }
     let data;
     try { data = await res.json(); } catch (e) {
-      throw new Error('Der Server antwortet nicht als Probenmanager (HTTP ' + res.status + '). '
-        + 'Bitte Zugangslink und Server-Einrichtung prüfen.');
+      // Ohne gültigen Token antwortet der Server absichtlich nur mit einer 404-Seite.
+      const err = new Error('Kein Zugang: Token oder Link ist ungültig (oder das Stück gibt es nicht mehr). '
+        + 'Bitte den Zugangslink aus der Verwaltung verwenden.');
+      err.status = res.status;
+      throw err;
     }
     if (!data.ok) { const err = new Error(data.error || 'Fehler'); err.status = res.status; throw err; }
     return data;
