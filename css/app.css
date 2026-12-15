@@ -101,4 +101,4 @@ button.icon { font-size: 1.4rem; min-width: 42px; padding: 0 .4rem; }
 
 .play-entry { display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left; padding: 1rem; min-height: 64px; margin-bottom: .5rem; background: var(--card); }
 .play-entry .t { font-weight: 700; font-size: 1.05rem; }
-#tokenInput { font-family: ui-monospace, Consolas, monospace; letter-spacing: .04em; text-transform: uppercase; }
+#tokenInput { font-family: ui-monospace, Consolas, monospace; letter-spacing: .04em; }

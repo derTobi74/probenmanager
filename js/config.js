@@ -2,4 +2,4 @@
 window.PM_CONFIG = {
   apiUrl: '',
 };
-window.PM_CONFIG.version = '1ef33b2ee0e7';
+window.PM_CONFIG.version = 'b2f89c9116b5';
