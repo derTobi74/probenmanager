@@ -524,6 +524,8 @@ window.addEventListener('appinstalled', () => $('#installBtn').classList.add('hi
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => { });
 }
+// Neue Version → neu laden, aber nie mitten im Einlesen eines Stücks
+PM.autoUpdate(() => !$('#preview').classList.contains('hidden') || !$('#result').classList.contains('hidden'));
 
 // ---------- Start ----------
 {

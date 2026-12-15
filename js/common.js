@@ -178,6 +178,45 @@ const PM = (() => {
     return m ? m[1] : null;
   }
 
+  // ---------- Selbst-Aktualisierung ----------
+  // Die veröffentlichte App kennt ihre Version (PM_CONFIG.version). Ist auf
+  // GitHub eine neuere online, lädt sie sich von selbst neu – aber nur, wenn
+  // gerade niemand tippt und isBusy() nichts dagegen hat.
+  function autoUpdate(isBusy = () => false) {
+    const mine = (window.PM_CONFIG || {}).version;
+    if (!mine || location.protocol === 'file:') return;
+    let newer = false, checking = false;
+    const idle = () => {
+      const a = document.activeElement;
+      return !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !isBusy();
+    };
+    async function check() {
+      if (checking) return;
+      checking = true;
+      try {
+        if (!newer) {
+          const r = await fetch('version.json?' + Date.now(), { cache: 'no-store' });
+          if (r.ok) {
+            const v = (await r.json()).v;
+            // Pro neuer Version höchstens einmal neu laden – nie in einer Schleife
+            newer = v !== mine && sessionStorage.getItem('pm-reloaded-for') !== v ? v : false;
+          }
+        }
+        if (newer && idle()) {
+          sessionStorage.setItem('pm-reloaded-for', newer);
+          const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.update().catch(() => { });
+          location.reload();
+        }
+      } catch { /* offline – später nochmal */ }
+      finally { checking = false; }
+    }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    window.addEventListener('focus', check);
+    setInterval(() => { if (document.visibilityState === 'visible') check(); }, 60000);
+    check();
+  }
+
   function setServer(u) { server = u || DEFAULT_SERVER; }
   function getServer() { return server; }
 
@@ -262,7 +301,7 @@ const PM = (() => {
     newToken, normalizeToken, isValidToken, formatToken,
     deriveKeys, deriveAdminKeys, encryptJSON, decryptJSON, api,
     encodeAccess, parseAccess, setServer, getServer, absServer,
-    encryptAccess, decryptAccess, encryptedCode,
+    encryptAccess, decryptAccess, encryptedCode, autoUpdate,
     sceneSort, emptyState, applyEvent, activeHistory,
     esc, randId, fmtDate,
   };

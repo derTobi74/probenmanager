@@ -541,6 +541,8 @@ function setupInstall() {
     navigator.serviceWorker.register('sw.js').catch(() => { });
   }
   setupInstall();
+  // Neue Version auf GitHub → von selbst neu laden (nicht während eines offenen Dialogs)
+  PM.autoUpdate(() => !!document.querySelector('dialog[open], .modal:not(.hidden), .sheet:not(.hidden)'));
 
   // Zugangslink: index.html#p=CODE (Server + Token), alt: #t=TOKEN
   const acc = location.hash.length > 1 ? PM.parseAccess(location.hash) : null;
