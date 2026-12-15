@@ -239,6 +239,17 @@ const PM = (() => {
         cache: 'no-store',
       });
     } catch (e) {
+      // Der Server sendet bei ungültigem Token absichtlich nur die Platzhalterseite,
+      // ohne Freigabe für die App – der Browser meldet das wie einen Netzfehler.
+      // Ist der Server aber erreichbar, war es eine Ablehnung, kein Verbindungsproblem.
+      let reachable = false;
+      try { await fetch(server, { method: 'POST', mode: 'no-cors', body: '', cache: 'no-store' }); reachable = true; } catch { }
+      if (reachable) {
+        const err = new Error('Kein Zugang: Token oder Link ist ungültig (oder das Stück ist noch nicht hochgeladen). '
+          + 'Bitte den Zugangslink aus der Verwaltung verwenden.');
+        err.status = 404;
+        throw err;
+      }
       const err = new Error('Keine Verbindung zum Server');
       err.offline = true;
       throw err;

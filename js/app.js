@@ -75,6 +75,10 @@ $('#tokenForm').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = $('#tokenMsg');
   msg.innerHTML = '';
+  if (/[#&?](a|e)=/.test($('#tokenInput').value)) {
+    msg.innerHTML = '<div class="msg error">Das ist der Admin-Link. Er gehört in die Verwaltung (admin.html), nicht in die Handy-App. Hier brauchst du den Zugangslink eines Stücks – du bekommst ihn in der Verwaltung beim Stück („Direktlink kopieren“).</div>';
+    return;
+  }
   const t = PM.parseAccess($('#tokenInput').value);
   if (!t) { msg.innerHTML = '<div class="msg error">Bitte den Zugangslink einfügen oder den Token (24 Zeichen) eingeben.</div>'; return; }
   const btn = e.submitter || $('#tokenForm button');
